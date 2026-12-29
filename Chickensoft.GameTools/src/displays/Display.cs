@@ -147,8 +147,10 @@ public static class Display
   /// <summary>
   /// Make a window "look good" by accounting for the scale of the display that
   /// the window is on, guessing good window size constraints, centering the
-  /// window, and enabling the selected scaling behavior (fixed UI size or
-  /// proportional UI size).
+  /// window, enabling the selected scaling behavior (fixed UI size or
+  /// proportional UI size), and updating the 3D scale of the viewport to render
+  /// the correct amount of pixels to avoid rendering too many pixels when the
+  /// logical resolution is bigger than the physical resolution.
   /// </summary>
   /// <param name="window">Godot window.</param>
   /// <param name="scaleBehavior">High-level scaling strategy to apply.</param>
@@ -240,6 +242,7 @@ public static class Display
     }
 
     window.ContentScaleFactor = scaleInfo.ContentScaleFactor;
+    window.Scaling3DScale = scaleInfo.RenderScale;
     window.Size = sizeInfo.Size;
     window.MinSize = sizeInfo.MinSize;
     window.MaxSize = sizeInfo.MaxSize;

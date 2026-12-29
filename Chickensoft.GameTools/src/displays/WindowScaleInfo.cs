@@ -36,8 +36,9 @@ using Godot;
 /// </param>
 /// <param name="NativeResolution">Native resolution of the monitor on macOS
 /// and Windows, as determined by CoreGraphics on macOS and Win32 API's on
-/// Windows.</param>
-/// <param name="LogicalResolution">The resolution of the window, as determined
+/// Windows. The dimensions are ordered relative to the display's logical
+/// resolution.</param>
+/// <param name="LogicalResolution">The resolution of the screen, as determined
 /// by Godot. This is often the logical resolution and can be in an unintuitive
 /// coordinate space if other monitors are involved or you're on macOS.
 /// </param>
@@ -62,6 +63,26 @@ public record WindowScaleInfo(
   Vector2I ScreenPosition
 )
 {
+  /// <summary>
+  /// Viewport's 3D scale factor needed to avoid rendering too many pixels when
+  /// the logical resolution is bigger than the physical resolution.
+  /// </summary>
+  public float RenderScale
+  {
+    get
+    {
+      var native = NativeResolution;
+      var logical = LogicalResolution;
+      if (native.X <= 0 || native.Y <= 0 || logical.X <= 0 || logical.Y <= 0)
+      {
+        return 1f;
+      }
+
+      var ratio = (Vector2)native / (Vector2)logical;
+      return Mathf.Min(1f, Mathf.Min(ratio.X, ratio.Y));
+    }
+  }
+
   /// <inheritdoc />
   public override string ToString() => $"""
   {nameof(Screen)}: {Screen}

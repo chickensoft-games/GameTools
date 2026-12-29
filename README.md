@@ -109,7 +109,7 @@ For all possible values, check each enum type.
 
 ## 🖥️ Display Scaling & DPI Awareness
 
-GameTools can help you manage display scaling on desktop platforms by automatically guessing or computing the correct scale factor for the game window's screen. GameTools uses [Chickensoft.Platform] to invoke the relevant system API's natively to properly detect display scaling and native resolution on Windows, macOS, and Linux. Due to limitations with Wayland, Linux support is limited to the primary monitor.
+GameTools can help you manage display scaling on desktop platforms by automatically computing the correct scale factor and 3D scale for the game window's screen. GameTools uses [Chickensoft.Platform] to invoke the relevant system API's natively to properly detect display scaling and native resolution on Windows, macOS, and Linux. Due to limitations with Wayland, Linux support is limited to the primary monitor.
 
 Check out the [demo project] which lets you select between both scaling behaviors and toggle fullscreen mode.
 
@@ -153,11 +153,9 @@ var info = GetWindow().LookGood(
 You can use the information provided by GameTools in your own scaling computations.
 
 ```csharp
-using Chickensoft.GameTools;
+using Chickensoft.GameTools.Displays;
 
 public override void _Ready() {
-  var window = GetWindow();
-
     var window = GetWindow();
     var scaleInfo = window.GetWindowScaleInfo(Display.UHD4k);
     var sizeInfo = Display.GetWindowSizeInfo(scaleInfo.LogicalResolution);
