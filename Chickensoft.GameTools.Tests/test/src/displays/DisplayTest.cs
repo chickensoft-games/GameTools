@@ -61,6 +61,7 @@ public class DisplayTest(Node testScene) : TestClass(testScene)
     scaleInfo.ThemeScale.ShouldBe(1f);
     scaleInfo.ContentScaleFactor.ShouldBe(2f);
     scaleInfo.CorrectionFactor.ShouldBe(2f);
+    scaleInfo.RenderScale.ShouldBe(0.5f);
     scaleInfo.ProjectViewportSize.ShouldBe(Display.ProjectViewportSize);
     scaleInfo.ProjectWindowSize.ShouldBe(Display.ProjectWindowSize);
     scaleInfo.NativeResolution.ShouldBe(Display.UHD4k);
@@ -95,6 +96,7 @@ public class DisplayTest(Node testScene) : TestClass(testScene)
     scaleInfo.ThemeScale.ShouldBe(1f);
     scaleInfo.ContentScaleFactor.ShouldBe(0.9583333f);
     scaleInfo.CorrectionFactor.ShouldBe(0.9583333f);
+    scaleInfo.RenderScale.ShouldBe(1f / 1.3f, 0.00001f);
     scaleInfo.ProjectViewportSize.ShouldBe(Display.ProjectViewportSize);
     scaleInfo.ProjectWindowSize.ShouldBe(Display.ProjectWindowSize);
     scaleInfo.NativeResolution.ShouldBe(Display.UHD4k);
@@ -125,10 +127,47 @@ public class DisplayTest(Node testScene) : TestClass(testScene)
     scaleInfo.ThemeScale.ShouldBe(1f);
     scaleInfo.ContentScaleFactor.ShouldBe(1f);
     scaleInfo.CorrectionFactor.ShouldBe(1f);
+    scaleInfo.RenderScale.ShouldBe(1f);
     scaleInfo.ProjectViewportSize.ShouldBe(Display.ProjectViewportSize);
     scaleInfo.ProjectWindowSize.ShouldBe(Display.ProjectWindowSize);
     scaleInfo.NativeResolution.ShouldBe(Display.UHD4k);
     scaleInfo.LogicalResolution.ShouldBe(logicalResolution);
+  }
+
+  [Test]
+  public void WindowScaleInfoUsesTheOrientedNativeResolution()
+  {
+    Features.FakeOperatingSystem(OSFamily.Linux);
+    Display.ScreenGetSize = _ => new Vector2I(2880, 5120);
+    var portrait = new Vector2I(1440, 2560);
+    Display.GetDisplayNativeResolution = _ => portrait;
+    Display.GetDisplayScaleFactor = _ => 2f;
+    var window = TestScene.GetWindow();
+    var originalScale = window.Scaling3DScale;
+    var info = window.GetWindowScaleInfo(ThemeResolution);
+
+    info.NativeResolution.ShouldBe(portrait);
+    info.DisplayScale.ShouldBe(2f);
+    info.CorrectionFactor.ShouldBe(2f);
+    info.ThemeScale.ShouldBe(2560f / ThemeResolution.Y, 0.00001f);
+    info.WindowScale.ShouldBe(info.ThemeScale);
+    info.ContentScaleFactor.ShouldBe(5120f / ThemeResolution.Y, 0.00001f);
+    info.RenderScale.ShouldBe(0.5f);
+    window.Scaling3DScale.ShouldBe(originalScale);
+  }
+
+  [Test]
+  public void RenderScaleNeverSupersamplesAndHandlesUnknownSizes()
+  {
+    Features.FakeOperatingSystem(OSFamily.Linux);
+    Display.ScreenGetSize = _ => Display.FullHD;
+    Display.GetDisplayNativeResolution = _ => Display.UHD4k;
+    Display.GetDisplayScaleFactor = _ => 1f;
+    var info = TestScene.GetWindow().GetWindowScaleInfo(ThemeResolution);
+
+    info.RenderScale.ShouldBe(1f);
+    (info with { LogicalResolution = Vector2I.Zero }).RenderScale.ShouldBe(1f);
+    (info with { NativeResolution = Vector2I.Zero }).RenderScale.ShouldBe(1f);
   }
 
   [Test]
@@ -389,30 +428,39 @@ public class DisplayTest(Node testScene) : TestClass(testScene)
   public void LookGood()
   {
     var window = TestScene.GetWindow();
+    Features.FakeOperatingSystem(OSFamily.Linux);
+    Display.GetDisplayNativeResolution = _ => Display.UHD4k;
+    Display.GetDisplayScaleFactor = _ => 1.5f;
+    Display.ScreenGetSize = _ => new Vector2I(6144, 3456);
 
     window.LookGood(
       WindowScaleBehavior.UIProportional, Display.FullHD, isFullscreen: true, useExclusiveFullscreen: false
     );
 
     window.ContentScaleMode.ShouldBe(Window.ContentScaleModeEnum.Disabled);
+    window.Scaling3DScale.ShouldBe(0.625f);
 
     window.LookGood(
       WindowScaleBehavior.UIProportional, Display.FullHD, isFullscreen: false
     );
 
     window.ContentScaleMode.ShouldBe(Window.ContentScaleModeEnum.CanvasItems);
+    window.Scaling3DScale.ShouldBe(0.625f);
 
     window.LookGood(
       WindowScaleBehavior.UIFixed, Display.FullHD, isFullscreen: true
     );
 
     window.ContentScaleMode.ShouldBe(Window.ContentScaleModeEnum.Disabled);
+    window.Scaling3DScale.ShouldBe(0.625f);
 
+    Display.ScreenGetSize = _ => Display.UHD4k;
     window.LookGood(
       WindowScaleBehavior.UIFixed, Display.FullHD, isFullscreen: false
     );
 
     window.ContentScaleMode.ShouldBe(Window.ContentScaleModeEnum.Disabled);
+    window.Scaling3DScale.ShouldBe(1f);
   }
 }
 
